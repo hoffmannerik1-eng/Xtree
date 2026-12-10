@@ -7,7 +7,9 @@ XTREE ist eine lokale KI-Weboberfläche mit einer neuronalen Task-Map. Chat-Anfr
 2. Installiere **Ollama** von https://ollama.com/download und starte es.
 3. Lade dieses Repository als ZIP herunter und entpacke es.
 4. Doppelklicke **setup-windows.bat**. Das Skript prüft die Voraussetzungen, kann `qwen3:4b` herunterladen und erzeugt dein privates XTREE-Passwort.
-5. Doppelklicke **start-xtree.bat**. XTREE startet und zeigt die WLAN-Adresse an.
+5. Das Setup lädt automatisch das vollständige Ai-pro-Projekt in `modules/ai-pro` herunter. Das Original-Repository bleibt unverändert.
+6. Doppelklicke **start-xtree.bat**. XTREE startet und zeigt die WLAN-Adresse an.
+7. Nach der Anmeldung kannst du oben rechts das **AI PRO**-Modul öffnen. Der XTREE-Chat bleibt die generative Ollama-KI; AI PRO bleibt das separate Lern-/Intent-System.
 
 ## Auf dem Handy
 1. Handy und Laptop müssen mit demselben WLAN verbunden sein.
@@ -27,4 +29,4 @@ XTREE ist eine lokale KI-Weboberfläche mit einer neuronalen Task-Map. Chat-Anfr
 Die Task-Map zeigt nur beobachtbare Ereignisse: Anfrage angenommen, lokales Modell arbeitet, Antwort empfangen oder Fehler. Sie zeigt keine verborgenen Gedanken des Modells. Die installierten Modelle werden live von Ollama geladen.
 
 ## Voraussetzungen
-Windows 10/11, Python 3 und Ollama. Keine zusätzlichen Python-Pakete, Domain, Cloud-Dienste oder monatlichen Kosten erforderlich.
+Windows 10/11, Python 3 und Ollama. Keine zusätzlichen Python-Pakete, Domain, Cloud-Dienste oder monatlichen Kosten erforderlich. Beim Setup wird das AI-PRO-Quellarchiv einmalig von GitHub geladen.
