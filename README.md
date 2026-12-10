@@ -29,3 +29,16 @@ Die Task-Map zeigt nur beobachtbare Ereignisse: Anfrage angenommen, lokales Mode
 
 ## Voraussetzungen
 Windows 10/11, Python 3 und Ollama. Keine zusätzlichen Python-Pakete, Domain, Cloud-Dienste oder monatlichen Kosten erforderlich. Das Setup benötigt eine Internetverbindung nur zum Herunterladen von XTREE selbst.
+
+
+## Aufgaben-Agent
+Neben dem normalen Chat gibt es **Agent starten**. XTREE zerlegt einen Auftrag in Arbeitsschritte und führt erlaubte Aktionen nacheinander aus. Der Fortschritt erscheint live in der Task-Map; nach Abschluss verschwinden die Punkte nach einigen Sekunden wieder.
+
+Der Agent kann:
+- Dateien und Ordner im eigenen Ordner `workspace/` auflisten, lesen, erstellen und ändern
+- im Web suchen
+- Websites im Standardbrowser öffnen
+- Browser, Rechner und Editor starten
+- die lokale Uhrzeit abfragen
+
+**Sicherheitsgrenzen:** XTREE darf nicht automatisch außerhalb von `workspace/` auf Dateien zugreifen, nichts löschen, keine Windows-Einstellungen ändern und keine beliebigen Shell-Befehle ausführen. Es installiert keine Programme. Diese Beschränkungen schützen deine Dateien und deinen Laptop.
