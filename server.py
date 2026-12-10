@@ -212,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
                     history=histories.setdefault(session_key,{}).setdefault(model,[])
                     history.append({"role":"user","content":message})
                     if len(history)>40: del history[:-40]
-                    messages=list(history)
+                    messages=[{"role":"system","content":"Du bist XTREE. Antworte auf Deutsch, wenn der Nutzer Deutsch schreibt. Wenn du Code erstellst, liefere immer den vollständigen, direkt nutzbaren Code in einem Markdown-Codeblock mit passender Sprachkennung. Keine ausgelassenen Teile oder Platzhalter, außer der Nutzer verlangt ausdrücklich ein Beispiel."}]+list(history)
                     save_state()
                 req=urllib.request.Request(
                     OLLAMA+"/api/chat",
