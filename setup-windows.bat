@@ -20,19 +20,12 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Pruefe Standardmodell qwen3:4b ...
-ollama list | findstr /i "qwen3:4b" >nul
-if errorlevel 1 (
-  choice /m "Qwen3 4B jetzt herunterladen"
-  if errorlevel 2 (
-    echo Du kannst spaeter ollama pull qwen3:4b ausfuehren.
-  ) else (
-    ollama pull qwen3:4b
-  )
-)
+echo Vorhandene Ollama-Modelle:
+ollama list
+echo XTREE verwendet deine bereits installierten Modelle.
 if not exist config.json (
   echo Erzeuge ein privates XTREE-Passwort ...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$bytes=New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); $pw=[Convert]::ToBase64String($bytes).Replace('+','X').Replace('/','Y').TrimEnd('='); @{password=$pw;default_model='qwen3:4b'} | ConvertTo-Json | Set-Content -Encoding UTF8 config.json; Write-Host ''; Write-Host 'DEIN XTREE-PASSWORT:' -ForegroundColor Yellow; Write-Host $pw -ForegroundColor White; Write-Host 'Speichere es sicher. Es wird nicht in GitHub hochgeladen.'"
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$bytes=New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); $pw=[Convert]::ToBase64String($bytes).Replace('+','X').Replace('/','Y').TrimEnd('='); @{password=$pw;default_model=''} | ConvertTo-Json | Set-Content -Encoding UTF8 config.json; Write-Host ''; Write-Host 'DEIN XTREE-PASSWORT:' -ForegroundColor Yellow; Write-Host $pw -ForegroundColor White; Write-Host 'Speichere es sicher. Es wird nicht in GitHub hochgeladen.'"
 ) else (
   echo Eine lokale config.json existiert bereits; Passwort bleibt unveraendert.
 )
