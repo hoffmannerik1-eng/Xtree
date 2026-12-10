@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""XTREE local bridge: serves the UI and securely proxies chat to local Ollama."""
+import json, os, secrets, time, threading, urllib.request, urllib.error
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from http.cookies import SimpleCookie
+BASE = Path(__file__).resolve().parent
+CONFIG = BASE / "config.json"
+if not CONFIG.exists():
+    raise SystemExit("config.json fehlt. Bitte zuerst setup-windows.bat ausführen.")
+cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+PASSWORD = str(cfg.get("password", ""))
+if len(PASSWORD) < 16:
+    raise SystemExit("XTREE-Passwort fehlt oder ist zu kurz. setup-windows.bat erneut ausführen.")
+OLLAMA = "http://127.0.0.1:11434"
+sessions = {}
+attempts = {}
+lock = threading.Lock()
+def ollama(path, payload=None, timeout=300):
+    data = None if payload is None else json.dumps(payload).encode()
+    req = urllib.request.Request(OLLAMA + path, data=data, headers={"Content-Type":"application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+class Handler(BaseHTTPRequestHandler):
+    server_version = "XTREE/1.0"
+    def log_message(self, fmt, *args):
+        print("[XTREE] " + (fmt % args))
+    def send_json(self, code, obj):
+        raw = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code); self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw)))
+        self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(raw)
+    def body(self):
+        size = int(self.headers.get("Content-Length","0"))
+        if size < 1 or size > 100000: raise ValueError("Ungültige Anfragegröße.")
+        return json.loads(self.rfile.read(size))
+    def authorized(self):
+        auth = self.headers.get("Authorization","")
+        if not auth.startswith("Bearer "): return False
+        key = auth[7:]
+        with lock:
+            expiry = sessions.get(key, 0)
+            if expiry < time.time():
+                sessions.pop(key, None); return False
+            sessions[key] = time.time() + 12*3600
+            return True
+    def do_GET(self):
+        if self.path == "/" or self.path == "/index.html":
+            try: raw=(BASE/"index.html").read_bytes()
+            except OSError: return self.send_error(404)
+            self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw)))
+            self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(raw); return
+        if not self.authorized(): return self.send_json(401,{"error":"Bitte anmelden."})
+        if self.path == "/api/models":
+            try:
+                result=ollama("/api/tags",timeout=10)
+                models=[m.get("name") for m in result.get("models",[]) if m.get("name")]
+                preferred=cfg.get("default_model","qwen3:4b")
+                return self.send_json(200,{"models":models,"default_model":preferred})
+            except Exception as e: return self.send_json(503,{"error":"Ollama nicht erreichbar. Starte Ollama auf dem Laptop. Details: "+str(e)[:180]})
+        return self.send_json(404,{"error":"Nicht gefunden."})
+    def do_POST(self):
+        try: data=self.body()
+        except Exception as e: return self.send_json(400,{"error":str(e)})
+        if self.path == "/api/login":
+            ip=self.client_address[0]; now=time.time()
+            with lock:
+                recent=[t for t in attempts.get(ip,[]) if now-t<600]
+                if len(recent)>=8:
+                    attempts[ip]=recent; return self.send_json(429,{"error":"Zu viele Versuche. Bitte 10 Minuten warten."})
+                attempts[ip]=recent+[now]
+            import hmac
+            if not hmac.compare_digest(str(data.get("password","")),PASSWORD):
+                return self.send_json(401,{"error":"Passwort stimmt nicht."})
+            key=secrets.token_urlsafe(32)
+            with lock: sessions[key]=time.time()+12*3600
+            return self.send_json(200,{"token":key})
+        if not self.authorized(): return self.send_json(401,{"error":"Sitzung abgelaufen. Bitte neu anmelden."})
+        if self.path == "/api/chat":
+            message=str(data.get("message","")).strip(); model=str(data.get("model","")).strip()
+            if not message or len(message)>12000: return self.send_json(400,{"error":"Nachricht fehlt oder ist zu lang."})
+            if not model or len(model)>120: return self.send_json(400,{"error":"Modell fehlt."})
+            try:
+                available=ollama("/api/tags",timeout=10).get("models",[])
+                names=[m.get("name") for m in available]
+                if model not in names: return self.send_json(400,{"error":"Dieses Modell ist nicht installiert."})
+                result=ollama("/api/chat",{"model":model,"messages":[{"role":"user","content":message}],"stream":False},timeout=300)
+                answer=result.get("message",{}).get("content","")
+                return self.send_json(200,{"response":answer,"model":model})
+            except urllib.error.URLError as e: return self.send_json(503,{"error":"Ollama ist nicht erreichbar. Läuft Ollama auf dem Laptop? "+str(e)[:160]})
+            except Exception as e: return self.send_json(500,{"error":"Lokale KI-Anfrage fehlgeschlagen: "+str(e)[:180]})
+        return self.send_json(404,{"error":"Nicht gefunden."})
+if __name__ == "__main__":
+    print("XTREE läuft lokal auf http://127.0.0.1:8765")
+    print("Ollama bleibt ausschließlich lokal auf 127.0.0.1:11434.")
+    ThreadingHTTPServer(("127.0.0.1",8765),Handler).serve_forever()
