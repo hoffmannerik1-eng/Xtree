@@ -83,6 +83,7 @@ ACTIONS = {
  "search_web":"Im Internet suchen. args: query",
  "open_website":"Eine Website im Standardbrowser öffnen. args: url",
  "open_app":"Nur browser, calculator oder notepad öffnen. args: app",
+ "google_maps_route":"Google-Maps-Route als Link erstellen. args: origin (optional), destination, mode (driving/walking/bicycling/transit)",
  "get_time":"Lokale Uhrzeit abfragen. args: {}"
 }
 
