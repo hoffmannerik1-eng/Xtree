@@ -98,7 +98,7 @@ def run_task(model, task):
        "Nutze nur die erlaubten Aktionen. Schreibe Dateien nur in den Arbeitsordner 'workspace'. "
        "Keine Befehlszeilen, keine Shell-Kommandos, keine Löschungen, keine Systemänderungen, keine Passwörter. Für Routen nutze google_maps_route und gib den zurückgegebenen Google-Maps-Link im finalen Ergebnis aus. "
        "Erfinde keine Tool-Ergebnisse. Nach jedem Tool-Ergebnis entscheide den nächsten Schritt. "
-       "Gib keine verborgenen Gedankengänge aus; status ist nur eine kurze Fortschrittsmeldung."
+       "Wenn die Aufgabe Code verlangt, liefere im finalen Ergebnis den vollständigen Code in einem Markdown-Codeblock mit Sprachkennung, ohne Auslassungen. Gib keine verborgenen Gedankengänge aus; status ist nur eine kurze Fortschrittsmeldung."
       )},
       {"role":"user","content":task}
     ]
