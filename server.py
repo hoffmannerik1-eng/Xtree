@@ -13,10 +13,23 @@ PASSWORD = str(cfg.get("password", ""))
 if len(PASSWORD) < 16:
     raise SystemExit("XTREE-Passwort fehlt oder ist zu kurz. setup-windows.bat erneut ausführen.")
 OLLAMA = "http://127.0.0.1:11434"
+STATE_DIR = BASE / "data"
+STATE_DIR.mkdir(exist_ok=True)
+STATE_FILE = STATE_DIR / "sessions.json"
 sessions = {}
 histories = {}
 attempts = {}
 lock = threading.Lock()
+try:
+    saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    sessions = {str(k): float(v) for k, v in saved.get("sessions", {}).items()}
+    histories = saved.get("histories", {})
+except Exception:
+    sessions, histories = {}, {}
+def save_state():
+    temp = STATE_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps({"sessions": sessions, "histories": histories}, ensure_ascii=False), encoding="utf-8")
+    os.replace(temp, STATE_FILE)
 def ollama(path, payload=None, timeout=300):
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(OLLAMA + path, data=data, headers={"Content-Type":"application/json"})
@@ -48,8 +61,10 @@ class Handler(BaseHTTPRequestHandler):
         with lock:
             expiry = sessions.get(key, 0)
             if expiry < time.time():
-                sessions.pop(key, None); histories.pop(key, None); return None
-            sessions[key] = time.time() + 12*3600
+                sessions.pop(key, None); histories.pop(key, None); save_state(); return None
+            sessions[key] = time.time() + 30*24*3600
+            histories.setdefault(key, {})
+            save_state()
             return key
     def authorized(self):
         return self.session_key() is not None
@@ -75,7 +90,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type",mime + ("; charset=utf-8" if mime.startswith(("text/","application/javascript","application/json")) else ""))
             self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
         if not self.authorized(): return self.send_json(401,{"error":"Bitte anmelden."})
-        if self.path == "/api/models":
+        route = urllib.parse.urlparse(self.path)
+        if route.path == "/api/history":
+            model = urllib.parse.parse_qs(route.query).get("model", [""])[0]
+            key = self.session_key()
+            with lock:
+                items = list(histories.get(key, {}).get(model, []))
+            return self.send_json(200, {"messages": items})
+        if route.path == "/api/models":
             try:
                 result=ollama("/api/tags",timeout=10)
                 models=[m.get("name") for m in result.get("models",[]) if m.get("name")]
@@ -98,9 +120,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(401,{"error":"Passwort stimmt nicht."})
             key=secrets.token_urlsafe(32)
             with lock:
-                sessions[key]=time.time()+12*3600
+                sessions[key]=time.time()+30*24*3600
                 histories[key]={}
-            return self.send_json(200,{"token":key},f"xtree_session={key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200")
+                save_state()
+            return self.send_json(200,{"token":key},f"xtree_session={key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000")
         if not self.authorized(): return self.send_json(401,{"error":"Sitzung abgelaufen. Bitte neu anmelden."})
         if self.path == "/api/chat":
             message=str(data.get("message","")).strip(); model=str(data.get("model","")).strip()
@@ -116,15 +139,19 @@ class Handler(BaseHTTPRequestHandler):
                     history.append({"role":"user","content":message})
                     if len(history)>40: del history[:-40]
                     messages=list(history)
+                    save_state()
                 try:
                     result=ollama("/api/chat",{"model":model,"messages":messages,"stream":False},timeout=300)
                     answer=result.get("message",{}).get("content","")
-                    with lock: histories[session_key][model].append({"role":"assistant","content":answer})
+                    with lock:
+                        histories[session_key][model].append({"role":"assistant","content":answer})
+                        save_state()
                     return self.send_json(200,{"response":answer,"model":model})
                 except Exception:
                     with lock:
                         if histories.get(session_key,{}).get(model) and histories[session_key][model][-1].get("role")=="user":
                             histories[session_key][model].pop()
+                        save_state()
                     raise
             except urllib.error.URLError as e: return self.send_json(503,{"error":"Ollama ist nicht erreichbar. Läuft Ollama auf dem Laptop? "+str(e)[:160]})
             except Exception as e: return self.send_json(500,{"error":"Lokale KI-Anfrage fehlgeschlagen: "+str(e)[:180]})
