@@ -220,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Cache-Control","no-store")
                     self.send_header("X-Content-Type-Options","nosniff")
                     self.end_headers()
-                    self.wfile.write((json.dumps({"xtree_model":model},ensure_ascii=False)+"\\n").encode())
+                    self.wfile.write((json.dumps({"xtree_model":model},ensure_ascii=False)+"\n").encode())
                     self.wfile.flush()
                     answer=[]
                     for line in upstream:
