@@ -26,7 +26,7 @@ button{border:0;border-radius:11px;background:linear-gradient(135deg,#9b75ef,#67
 @media(max-width:600px){header{padding:0 12px}.status{font-size:10px}#model{max-width:130px;padding:7px;font-size:11px}#map{inset:58px 0 170px;height:calc(100% - 228px)}.hint{top:68px;left:12px;font-size:9px}#detail{top:94px;right:9px;width:48vw}.chat{border-radius:15px}#messages{max-height:100px}}
 </style></head>
 <body>
-<header><div class="brand">X<span>TREE</span></div><div class="status"><i class="dot" id="dot"></i><span id="state">Verbinde…</span><a class="moduleLink" href="/ai-pro/" target="_blank" rel="noopener">AI PRO ↗</a><select id="model" aria-label="Ollama-Modell"></select></div></header>
+<header><div class="brand">X<span>TREE</span></div><div class="status"><i class="dot" id="dot"></i><span id="state">Verbinde…</span><select id="model" aria-label="Ollama-Modell"></select></div></header>
 <div class="hint">LIVE TASK MAP · ZIEHEN ZUM VERSCHIEBEN</div>
 <canvas id="map"></canvas><div id="detail"><strong id="detailTitle"></strong><p id="detailText"></p></div>
 <div id="chatShell"><section class="chat"><div id="messages"><div class="msg system">XTREE ist bereit. Melde dich an und sende deine erste Nachricht.</div></div><div class="controls"><textarea id="prompt" rows="1" placeholder="Nachricht an XTREE …" disabled></textarea><button id="send" disabled>Senden</button></div></section></div>
