@@ -25,7 +25,7 @@ XTREE ist eine lokale KI-Weboberfläche mit einer neuronalen Task-Map. Chat-Anfr
 - Beide Geräte müssen im selben WLAN sein. Mobilfunk außerhalb des WLANs funktioniert mit dieser Variante nicht.
 
 ## Funktionsweise
-Die Task-Map zeigt nur beobachtbare Ereignisse: Anfrage angenommen, lokales Modell arbeitet, Antwort empfangen oder Fehler. Sie zeigt keine verborgenen Gedanken des Modells. Die installierten Modelle werden live von Ollama geladen.
+Die Task-Map zeigt nur beobachtbare Ereignisse: Anfrage angenommen, lokales Modell arbeitet, Antwort empfangen oder Fehler. Sie zeigt keine verborgenen Gedanken des Modells. XTREE erkennt installierte Modelle automatisch und wählt anhand der Modellgröße das stärkste installierte Modell aus. Antworten werden live gestreamt; Ollama hält das verwendete Modell zehn Minuten geladen, damit Folgeanfragen schneller starten.
 
 ## Voraussetzungen
 Windows 10/11, Python 3 und Ollama. Keine zusätzlichen Python-Pakete, Domain, Cloud-Dienste oder monatlichen Kosten erforderlich. Das Setup benötigt eine Internetverbindung nur zum Herunterladen von XTREE selbst.
