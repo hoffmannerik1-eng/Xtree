@@ -13,14 +13,10 @@ start "XTREE Local Server" /min cmd /c "cd /d ""%~dp0"" && python server.py"
 timeout /t 3 /nobreak >nul
 where cloudflared >nul 2>nul
 if errorlevel 1 (
-  echo cloudflared fehlt. Versuche Installation mit winget ...
-  where winget >nul 2>nul
-  if errorlevel 1 (
-    echo winget nicht verfuegbar. Installiere cloudflared manuell: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-    pause
-    exit /b 1
-  )
-  winget install --id Cloudflare.cloudflared --exact --accept-package-agreements --accept-source-agreements
+  echo cloudflared fehlt noch. Bitte setup-windows.bat ausfuehren oder manuell installieren:
+  echo https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+  pause
+  exit /b 1
 )
 echo.
 echo Dein privater XTREE-Link wird gleich hier angezeigt.
