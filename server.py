@@ -36,13 +36,13 @@ def choose_model(entries, prompt):
     """Choose an installed model by task intent and model metadata; never downloads models."""
     if not entries: raise ValueError("Keine installierten Ollama-Modelle gefunden.")
     text=str(prompt).lower()
-    code=bool(re.search(r"\\b(code|coding|python|javascript|html|css|programm|skript|debug|fehler im code|programmier)\\b",text))
-    complex_task=bool(re.search(r"\\b(analy[sz]|erklär|beweise|mathe|mathematik|strategie|vergleiche|plane|projekt|aufgabe|agent|recherch|ausführlich|schwierig|komplex|warum|entwickle|erstelle)\\b",text))
+    code=bool(re.search(r"\b(code|coding|python|javascript|html|css|programm|skript|debug|fehler im code|programmier)\b",text))
+    complex_task=bool(re.search(r"\b(analy[sz]|erklär|beweise|mathe|mathematik|strategie|vergleiche|plane|projekt|aufgabe|agent|recherch|ausführlich|schwierig|komplex|warum|entwickle|erstelle)\b",text))
     quick=not code and not complex_task and len(text)<180
     def size(item):
         details=item.get("details",{}) or {}
         raw=str(details.get("parameter_size","")).upper()
-        match=re.search(r"(\\d+(?:\\.\\d+)?)\\s*([BM])",raw)
+        match=re.search(r"(\d+(?:\.\d+)?)\s*([BM])",raw)
         if match: return float(match.group(1))*(1_000_000_000 if match.group(2)=="B" else 1_000_000)
         return int(item.get("size",0))
     def score(item):
