@@ -68,7 +68,7 @@ async function runAgent(){
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finalText='';
   while(true){
    const part=await reader.read();if(part.done)break;
-   buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\\n');buffer=lines.pop();
+   buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();
    for(const line of lines){if(!line.trim())continue;const ev=JSON.parse(line);
     if(ev.type==='start'){out.textContent='Agent-Modell: '+ev.model+'\\nXTREE plant und erledigt die Aufgabe …';parent=addNode('Modell gewählt','fertig','Automatisch ausgewähltes lokales Ollama-Modell: '+ev.model,parent)}
     else if(ev.type==='step'){parent=addNode(ev.action||'Arbeitsschritt','läuft',ev.text||'XTREE führt einen Schritt aus.',parent);animateMap();out.textContent='XTREE arbeitet: '+(ev.text||ev.action||'Schritt wird ausgeführt')}
