@@ -19,8 +19,9 @@ XTREE ist eine lokale KI-Weboberfläche mit einer neuronalen Task-Map. Chat-Anfr
 ## Sicherheit und Grenzen
 - XTREE ist nur für dein lokales Netzwerk gedacht; es wird kein öffentlicher Tunnel gestartet.
 - Ollama bleibt ausschließlich auf `127.0.0.1:11434`; nur der XTREE-Webserver ist im Heim-WLAN erreichbar.
-- API-Routen sind durch ein zufälliges Passwort und Sitzungstokens geschützt.
-- `config.json` enthält dein Passwort und ist in `.gitignore` eingetragen. Niemals hochladen oder teilen.
+- API-Routen und das AI-PRO-Untermodul sind durch ein zufälliges Passwort und Sitzungstokens geschützt.
+- Gespräche werden lokal in `data/sessions.json` gespeichert und nach erneutem Start wieder geladen.
+- `config.json` enthält dein Passwort; `data/` enthält lokale Sitzungen und Chats. Beides ist in `.gitignore` eingetragen. Niemals hochladen oder teilen.
 - Windows kann beim ersten Start nach einer Firewall-Freigabe fragen. Erlaube Python nur für **private Netzwerke**, wenn Windows danach fragt.
 - Laptop muss eingeschaltet bleiben und XTREE muss laufen, damit das Handy chatten kann.
 - Beide Geräte müssen im selben WLAN sein. Mobilfunk außerhalb des WLANs funktioniert mit dieser Variante nicht.
