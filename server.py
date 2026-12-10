@@ -154,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Cache-Control","no-store")
                 self.send_header("X-Content-Type-Options","nosniff")
                 self.end_headers()
-                self.wfile.write((json.dumps({"type":"start","model":model},ensure_ascii=False)+"\\n").encode()); self.wfile.flush()
+                self.wfile.write((json.dumps({"type":"start","model":model},ensure_ascii=False)+"\n").encode()); self.wfile.flush()
                 with lock:
                     history=histories.setdefault(session_key,{}).setdefault("agent",[])
                     history.append({"role":"user","content":task})
@@ -164,13 +164,13 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     for event in run_task(model,task):
                         if event.get("type")=="done": final_text=event.get("text","")
-                        self.wfile.write((json.dumps(event,ensure_ascii=False)+"\\n").encode())
+                        self.wfile.write((json.dumps(event,ensure_ascii=False)+"\n").encode())
                         self.wfile.flush()
                     with lock:
                         histories[session_key]["agent"].append({"role":"assistant","content":final_text})
                         save_state()
                 except Exception as e:
-                    self.wfile.write((json.dumps({"type":"error","text":str(e)[:300]},ensure_ascii=False)+"\\n").encode()); self.wfile.flush()
+                    self.wfile.write((json.dumps({"type":"error","text":str(e)[:300]},ensure_ascii=False)+"\n").encode()); self.wfile.flush()
                 return
             except urllib.error.URLError as e: return self.send_json(503,{"error":"Ollama ist nicht erreichbar: "+str(e)[:160]})
             except Exception as e: return self.send_json(500,{"error":"Agentenfehler: "+str(e)[:180]})
