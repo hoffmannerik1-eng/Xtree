@@ -19,7 +19,7 @@ header{height:58px;position:absolute;z-index:5;inset:0 0 auto;display:flex;align
 #messages{max-height:112px;overflow:auto;padding:2px 6px 8px;display:flex;flex-direction:column;gap:7px}
 .msg{font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{color:#e8ddff}.msg.assistant{color:#d2c9e5}.msg.system{color:#9e94b4;font-size:11px}
 .controls{display:flex;gap:8px;align-items:flex-end}.controls textarea{flex:1;resize:none;max-height:110px;min-height:42px;border:1px solid #332847;background:#050505;color:var(--text);border-radius:12px;padding:12px;font:inherit;outline:none}.controls textarea:focus{border-color:var(--purple)}
-button{border:0;border-radius:11px;background:linear-gradient(135deg,#f5f5f5,#bdbdbd);color:#080808;color:white;font-weight:700;padding:0 17px;height:42px;cursor:pointer}button:disabled{opacity:.45;cursor:wait}
+button{border:0;border-radius:11px;background:linear-gradient(135deg,#f5f5f5,#bdbdbd);color:#080808;color:white;font-weight:700;padding:0 17px;height:42px;cursor:pointer}button:disabled{opacity:.45;cursor:wait}.agentBtn{background:linear-gradient(135deg,#777,#444);color:#fff;padding:0 12px;font-size:12px}
 #login{position:fixed;z-index:20;inset:0;background:#090711f4;display:flex;align-items:center;justify-content:center;padding:20px}
 .loginbox{width:min(380px,100%);border:1px solid #555;background:#0b0b0b;border-radius:20px;padding:24px;box-shadow:0 0 70px #ffffff12}
 .loginbox h1{letter-spacing:.22em;margin:0 0 8px}.loginbox p{color:var(--muted);line-height:1.5}.loginbox input{width:100%;height:46px;border:1px solid #444;background:#050505;color:white;border-radius:10px;padding:0 12px;font:inherit;margin:8px 0 12px}.loginbox button{width:100%}#loginError{color:#ff9eae;min-height:20px;font-size:12px}
@@ -29,10 +29,10 @@ button{border:0;border-radius:11px;background:linear-gradient(135deg,#f5f5f5,#bd
 <header><div class="brand">X<span>TREE</span></div><div class="status"><i class="dot" id="dot"></i><span id="state">Verbinde…</span><select id="model" aria-label="Ollama-Modell"></select></div></header>
 <div class="hint">LIVE TASK MAP · ZIEHEN ZUM VERSCHIEBEN</div>
 <canvas id="map"></canvas><div id="detail"><strong id="detailTitle"></strong><p id="detailText"></p></div>
-<div id="chatShell"><section class="chat"><div id="messages"><div class="msg system">XTREE ist bereit. Melde dich an und sende deine erste Nachricht.</div></div><div class="controls"><textarea id="prompt" rows="1" placeholder="Nachricht an XTREE …" disabled></textarea><button id="send" disabled>Senden</button></div></section></div>
+<div id="chatShell"><section class="chat"><div id="messages"><div class="msg system">XTREE ist bereit. Chat oder Agentenauftrag starten. Dateien werden sicher im Ordner workspace bearbeitet.</div></div><div class="controls"><textarea id="prompt" rows="1" placeholder="Nachricht an XTREE …" disabled></textarea><button id="send" disabled>Senden</button><button id="agent" class="agentBtn" disabled>Agent starten</button></div></section></div>
 <div id="login"><div class="loginbox"><h1>XTREE</h1><p>Private Verbindung zu deiner lokalen KI. Gib das Passwort ein, das beim Einrichten auf deinem Laptop angezeigt wurde.</p><form id="loginForm"><input id="password" type="password" placeholder="XTREE-Passwort" autocomplete="current-password" required><button>Anmelden</button></form><div id="loginError"></div></div></div>
 <script>
-const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('2d');let token='',nodes=[],edges=[],pan={x:0,y:0},drag=null,selected=null,modelList=[];
+const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('2d');let token='',nodes=[],edges=[],pan={x:0,y:0},drag=null,selected=null,modelList=[],agentRun=0;
 function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=Math.max(1,innerHeight-212)*dpr;canvas.style.height=(innerHeight-212)+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
 addEventListener('resize',resize);
 function addNode(label,status,detail,parent=null){const i=nodes.length,angle=i*2.399963,ring=Math.min(innerWidth,innerHeight-212)*.29+Math.floor(i/10)*66;const n={id:i,label,status,detail,x:innerWidth/2+Math.cos(angle)*ring,y:(innerHeight-212)/2+Math.sin(angle)*ring};nodes.push(n);if(parent!==null)edges.push([parent,i]);selected=i;draw();return i}
@@ -52,8 +52,38 @@ async function api(path,body=null){const r=await fetch(path,{method:body?'POST':
 function message(text,kind){const el=document.createElement('div');el.className='msg '+kind;el.textContent=text;$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;return el}
 async function loadModels(){const data=await api('/api/models');modelList=data.models||[];$('model').replaceChildren();for(const m of modelList){const o=document.createElement('option');o.value=m;o.textContent=m;$('model').appendChild(o)}if(data.default_model&&modelList.includes(data.default_model))$('model').value=data.default_model;if(!modelList.length)message('Kein Ollama-Modell gefunden. Installiere auf dem Laptop z. B. qwen3:4b.','system')}
 async function loadHistory(){if(!$('model').value)return;try{const d=await api('/api/history?model='+encodeURIComponent($('model').value));$('messages').replaceChildren();for(const item of (d.messages||[]))message(item.content,item.role==='user'?'user':'assistant')}catch(e){message('Gesprächsverlauf konnte nicht geladen werden: '+e.message,'system')}}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';try{const d=await api('/api/login',{password:$('password').value});token=d.token;$('login').style.display='none';$('prompt').disabled=false;$('send').disabled=false;$('dot').classList.add('online');$('state').textContent='Lokale KI verbunden';await loadModels();await loadHistory()}catch(err){$('loginError').textContent=err.message}});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';try{const d=await api('/api/login',{password:$('password').value});token=d.token;$('login').style.display='none';$('prompt').disabled=false;$('send').disabled=false;$('agent').disabled=false;$('dot').classList.add('online');$('state').textContent='Lokale KI verbunden';await loadModels();await loadHistory()}catch(err){$('loginError').textContent=err.message}});
 async function send(){const text=$('prompt').value.trim();if(!text||!token)return;if(!$('model').value){message('Bitte zuerst ein Ollama-Modell installieren.','system');return}$('prompt').value='';$('send').disabled=true;$('prompt').disabled=true;message(text,'user');const root=addNode('Anfrage','fertig','Deine Nachricht wurde vom XTREE-Server angenommen.');const auth=addNode('Sitzung geprüft','fertig','Deine Anmeldung wurde durch den XTREE-Server akzeptiert.',root);const chosen=addNode('Modell gewählt','fertig','Das ausgewählte Modell ist in der lokalen Ollama-Modellliste vorhanden.',auth);const model=addNode('Ollama-Inferenz · '+$('model').value,'läuft','XTREE sendet deine Nachricht samt Gesprächsverlauf an Ollama auf diesem Laptop.',chosen);animateMap();try{const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:text,model:$('model').value})});if(!response.ok){const err=await response.json().catch(()=>({error:'Verbindungsfehler'}));throw Error(err.error||'Verbindungsfehler')}const out=message('','assistant'),reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',answer='';while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const line of lines){if(!line.trim())continue;const item=JSON.parse(line);const piece=item.message?.content||'';answer+=piece;out.textContent=answer;$('messages').scrollTop=$('messages').scrollHeight}}if(buffer.trim()){const item=JSON.parse(buffer);answer+=item.message?.content||'';out.textContent=answer}nodes[model].status='fertig';nodes[model].detail='Ollama hat die Antwort erfolgreich zurückgegeben.';const answerNode=addNode('Antwort empfangen','fertig','Die Antwort wurde während der Generierung live übertragen.',model);showNode(nodes[answerNode])}catch(err){nodes[model].status='Fehler';nodes[model].detail=err.message;addNode('Fehler','Fehler',err.message,model);message('Fehler: '+err.message,'system')}finally{$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus();draw()}}
-$('send').addEventListener('click',send);$('model').addEventListener('change',loadHistory);$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+async function runAgent(){
+ const task=$('prompt').value.trim();if(!task||!token)return;
+ $('prompt').value='';$('send').disabled=true;$('agent').disabled=true;$('prompt').disabled=true;
+ message('AUFTRAG: '+task,'user');
+ const run=++agentRun;nodes=[];edges=[];$('detail').style.display='none';
+ let parent=addNode('Auftrag angenommen','läuft','XTREE hat deinen Auftrag erhalten.');
+ animateMap();
+ const out=message('XTREE arbeitet an deinem Auftrag …','assistant');
+ try{
+  const response=await fetch('/api/agent',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({task})});
+  if(!response.ok){const err=await response.json().catch(()=>({error:'Verbindungsfehler'}));throw Error(err.error||'Verbindungsfehler')}
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finalText='';
+  while(true){
+   const part=await reader.read();if(part.done)break;
+   buffer+=decoder.decode(part.value,{stream:true});const lines=buffer.split('\\n');buffer=lines.pop();
+   for(const line of lines){if(!line.trim())continue;const ev=JSON.parse(line);
+    if(ev.type==='start'){out.textContent='Agent-Modell: '+ev.model+'\\nXTREE plant und erledigt die Aufgabe …';parent=addNode('Modell gewählt','fertig','Automatisch ausgewähltes lokales Ollama-Modell: '+ev.model,parent)}
+    else if(ev.type==='step'){parent=addNode(ev.action||'Arbeitsschritt','läuft',ev.text||'XTREE führt einen Schritt aus.',parent);animateMap();out.textContent='XTREE arbeitet: '+(ev.text||ev.action||'Schritt wird ausgeführt')}
+    else if(ev.type==='result'){if(nodes[parent]){nodes[parent].status='fertig';nodes[parent].detail=ev.text||'Schritt erledigt.'}draw()}
+    else if(ev.type==='warning'){parent=addNode('Hinweis','Fehler',ev.text,parent);out.textContent='XTREE: '+ev.text}
+    else if(ev.type==='error'){throw Error(ev.text||'Agentenfehler')}
+    else if(ev.type==='done'){finalText=ev.text||'Aufgabe abgeschlossen.';out.textContent=finalText;if(nodes[parent]){nodes[parent].status='fertig';nodes[parent].detail='Aufgabe abgeschlossen.'}const end=addNode('Aufgabe abgeschlossen','fertig','XTREE hat den Auftrag beendet.',parent);showNode(nodes[end]);}
+   }
+  }
+  if(buffer.trim()){const ev=JSON.parse(buffer);if(ev.type==='done'){finalText=ev.text||'Aufgabe abgeschlossen.';out.textContent=finalText}}
+  if(!finalText&&!out.textContent.includes('XTREE:'))out.textContent='Der Agent hat die Verbindung beendet. Prüfe den Arbeitsordner workspace.';
+  const thisRun=run;setTimeout(()=>{if(agentRun===thisRun){nodes=[];edges=[];$('detail').style.display='none';draw()}},5000);
+ }catch(err){out.textContent='Agentenfehler: '+err.message;addNode('Fehler','Fehler',err.message,parent);draw()}
+ finally{$('send').disabled=false;$('agent').disabled=false;$('prompt').disabled=false;$('prompt').focus()}
+}
+$('send').addEventListener('click',send);$('agent').addEventListener('click',runAgent);$('model').addEventListener('change',loadHistory);$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 resize();
 </script></body></html>
