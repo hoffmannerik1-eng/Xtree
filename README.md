@@ -1,24 +1,25 @@
 # XTREE
 
-XTREE is the next version of the experimental AI project in `Ai-pro`.
+XTREE ist eine lokale KI-Weboberfläche mit einer neuronalen Task-Map. Chat-Anfragen laufen über Ollama auf dem Laptop. Das Handy benötigt keine App.
 
-## Goals
-- Preserve the existing Ai-pro browser interface, worker, classifier model, training data, training scripts, reports, ESP32 prototype, and GitHub Actions.
-- Evolve the interface into a dark, neural-network-style activity map. Nodes must represent real tasks, tools, agents, and results—not fabricated neural activity.
-- Add a chat interface and show the selected Ollama model and truthful runtime status.
-- Connect to a local Ollama server for model inference. Do not silently fall back to a paid hosted provider.
-- Keep secrets out of the repository.
+## Schnellstart auf Windows
+1. Installiere **Python 3** (python.org) und aktiviere bei der Installation **Add Python to PATH**.
+2. Installiere **Ollama** (ollama.com/download) und starte es.
+3. Lade dieses Repository auf den Laptop herunter oder klone es mit Git.
+4. Doppelklicke `setup-windows.bat`. Das Skript kann `qwen3:4b` herunterladen und erzeugt ein lokales Passwort in `config.json`.
+5. Doppelklicke `start-xtree.bat`. Es startet den lokalen Webserver und einen Cloudflare Quick Tunnel.
+6. Öffne den angezeigten HTTPS-Link auf dem Handy und melde dich mit dem Passwort an.
 
-## Migration status
-The XTREE repository has been initialized. The full Ai-pro source migration still needs to be performed from a local Git checkout. Keep `Ai-pro` unchanged as the backup until migration and verification are complete.
+## Sicherheit
+- Ollama bleibt an `127.0.0.1:11434` gebunden und wird nicht direkt ins Internet gestellt.
+- Der XTREE-Server bindet nur an `127.0.0.1:8765`; der Tunnel leitet nur zu diesem Server.
+- API-Routen sind durch ein zufällig erzeugtes Passwort und kurzlebige Sitzungstokens geschützt; Login-Versuche werden begrenzt.
+- `config.json` enthält das lokale Passwort und ist in `.gitignore` eingetragen. Niemals committen oder teilen.
+- Ein Quick-Tunnel-Link ist temporär und ändert sich nach einem Neustart. Halte den Laptop eingeschaltet und mit dem Internet verbunden.
+- Teile weder den Link noch das Passwort öffentlich. Beende das Tunnel-Fenster, wenn du den Zugriff nicht mehr brauchst.
 
-Source repository: https://github.com/hoffmannerik1-eng/Ai-pro
+## Funktionsweise
+Die Task-Map zeigt nur beobachtbare Ereignisse: Anfrage angenommen, lokales Modell arbeitet, Antwort empfangen oder Fehler. Sie zeigt keine verborgenen Gedanken des Modells. Die installierten Modelle werden live von Ollama geladen.
 
-## Local development
-1. Install Git, Node.js (LTS), and Ollama.
-2. Clone this repository.
-3. Use Claude Code through Ollama from the project directory with `ollama launch claude`.
-4. Follow `CLAUDE.md` before making changes.
-
-## Important
-The original Ai-pro neural network is a small intent classifier, not a general-purpose generative language model. Use Ollama for conversational generation; retain the classifier as a separate legacy capability until its role is reviewed.
+## Voraussetzungen
+Windows 10/11, Python 3, Ollama und Cloudflared. Cloudflared wird beim ersten Start nach Möglichkeit mit winget installiert. Die Anwendung benötigt keine Python-Zusatzpakete.
