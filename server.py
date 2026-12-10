@@ -8,7 +8,7 @@ BASE = Path(__file__).resolve().parent
 CONFIG = BASE / "config.json"
 if not CONFIG.exists():
     raise SystemExit("config.json fehlt. Bitte zuerst setup-windows.bat ausführen.")
-cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+cfg = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
 PASSWORD = str(cfg.get("password", ""))
 if len(PASSWORD) < 16:
     raise SystemExit("XTREE-Passwort fehlt oder ist zu kurz. setup-windows.bat erneut ausführen.")
