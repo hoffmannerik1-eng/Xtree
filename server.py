@@ -110,6 +110,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e: return self.send_json(500,{"error":"Lokale KI-Anfrage fehlgeschlagen: "+str(e)[:180]})
         return self.send_json(404,{"error":"Nicht gefunden."})
 if __name__ == "__main__":
-    print("XTREE läuft lokal auf http://127.0.0.1:8765")
+    print("XTREE ist im lokalen Netzwerk auf Port 8765 erreichbar.")
     print("Ollama bleibt ausschließlich lokal auf 127.0.0.1:11434.")
-    ThreadingHTTPServer(("127.0.0.1",8765),Handler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0",8765),Handler).serve_forever()
