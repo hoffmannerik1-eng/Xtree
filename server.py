@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """XTREE local bridge: serves the UI and securely proxies chat to local Ollama."""
-import json, os, secrets, time, threading, urllib.request, urllib.error
+import json, os, secrets, time, threading, mimetypes, urllib.request, urllib.error, urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from http.cookies import SimpleCookie
@@ -26,10 +26,11 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "XTREE/1.0"
     def log_message(self, fmt, *args):
         print("[XTREE] " + (fmt % args))
-    def send_json(self, code, obj):
+    def send_json(self, code, obj, cookie=None):
         raw = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code); self.send_header("Content-Type","application/json; charset=utf-8")
         self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw)))
+        if cookie: self.send_header("Set-Cookie", cookie)
         self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(raw)
     def body(self):
         size = int(self.headers.get("Content-Length","0"))
@@ -37,8 +38,13 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(size))
     def session_key(self):
         auth = self.headers.get("Authorization","")
-        if not auth.startswith("Bearer "): return None
-        key = auth[7:]
+        key = auth[7:] if auth.startswith("Bearer ") else ""
+        if not key:
+            jar = SimpleCookie()
+            try: jar.load(self.headers.get("Cookie", ""))
+            except Exception: pass
+            if "xtree_session" in jar: key = jar["xtree_session"].value
+        if not key: return None
         with lock:
             expiry = sessions.get(key, 0)
             if expiry < time.time():
@@ -54,6 +60,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(raw)))
             self.send_header("X-Content-Type-Options","nosniff"); self.end_headers(); self.wfile.write(raw); return
+        if self.path == "/ai-pro":
+            self.send_response(302); self.send_header("Location","/ai-pro/"); self.end_headers(); return
+        if self.path.startswith("/ai-pro/"):
+            if not self.authorized(): return self.send_json(401,{"error":"Bitte zuerst in XTREE anmelden."})
+            root = (BASE / "modules" / "ai-pro").resolve()
+            rel = urllib.parse.unquote(self.path[len("/ai-pro/"):]).split("?",1)[0]
+            if not rel: rel = "index.html"
+            target = (root / rel).resolve()
+            if not target.is_relative_to(root) or not target.is_file(): return self.send_error(404)
+            try: raw = target.read_bytes()
+            except OSError: return self.send_error(404)
+            mime = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+            self.send_response(200); self.send_header("Content-Type",mime + ("; charset=utf-8" if mime.startswith(("text/","application/javascript","application/json")) else ""))
+            self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
         if not self.authorized(): return self.send_json(401,{"error":"Bitte anmelden."})
         if self.path == "/api/models":
             try:
@@ -80,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 sessions[key]=time.time()+12*3600
                 histories[key]={}
-            return self.send_json(200,{"token":key})
+            return self.send_json(200,{"token":key},f"xtree_session={key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200")
         if not self.authorized(): return self.send_json(401,{"error":"Sitzung abgelaufen. Bitte neu anmelden."})
         if self.path == "/api/chat":
             message=str(data.get("message","")).strip(); model=str(data.get("model","")).strip()
