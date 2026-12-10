@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """XTREE local bridge: serves the UI and securely proxies chat to local Ollama."""
-import json, os, secrets, time, threading, mimetypes, urllib.request, urllib.error, urllib.parse
+import json, os, secrets, time, threading, mimetypes, urllib.request, urllib.error, urllib.parse, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from http.cookies import SimpleCookie
@@ -100,9 +100,19 @@ class Handler(BaseHTTPRequestHandler):
         if route.path == "/api/models":
             try:
                 result=ollama("/api/tags",timeout=10)
-                models=[m.get("name") for m in result.get("models",[]) if m.get("name")]
-                preferred=cfg.get("default_model","qwen3:4b")
-                return self.send_json(200,{"models":models,"default_model":preferred})
+                entries=[m for m in result.get("models",[]) if m.get("name")]
+                models=[m["name"] for m in entries]
+                def model_score(item):
+                    details=item.get("details",{}) or {}
+                    raw=str(details.get("parameter_size",""))
+                    match=re.search(r"(\d+(?:\.\d+)?)\s*([BM])",raw.upper())
+                    if match:
+                        return float(match.group(1)) * (1_000_000_000 if match.group(2)=="B" else 1_000_000)
+                    return int(item.get("size",0))
+                best=max(entries,key=model_score)["name"] if entries else ""
+                preferred=cfg.get("default_model") or best
+                if preferred not in models: preferred=best
+                return self.send_json(200,{"models":models,"default_model":preferred,"best_model":best})
             except Exception as e: return self.send_json(503,{"error":"Ollama nicht erreichbar. Starte Ollama auf dem Laptop. Details: "+str(e)[:180]})
         return self.send_json(404,{"error":"Nicht gefunden."})
     def do_POST(self):
@@ -140,21 +150,46 @@ class Handler(BaseHTTPRequestHandler):
                     if len(history)>40: del history[:-40]
                     messages=list(history)
                     save_state()
+                req=urllib.request.Request(
+                    OLLAMA+"/api/chat",
+                    data=json.dumps({"model":model,"messages":messages,"stream":True}).encode(),
+                    headers={"Content-Type":"application/json"}
+                )
                 try:
-                    result=ollama("/api/chat",{"model":model,"messages":messages,"stream":False},timeout=300)
-                    answer=result.get("message",{}).get("content","")
+                    upstream=urllib.request.urlopen(req,timeout=300)
+                    self.send_response(200)
+                    self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
+                    self.send_header("Cache-Control","no-store")
+                    self.send_header("X-Content-Type-Options","nosniff")
+                    self.send_header("Transfer-Encoding","chunked")
+                    self.end_headers()
+                    answer=[]
+                    for line in upstream:
+                        if not line.strip(): continue
+                        try:
+                            part=json.loads(line.decode("utf-8"))
+                            piece=part.get("message",{}).get("content","")
+                            if piece: answer.append(piece)
+                            self.wfile.write(line)
+                            self.wfile.flush()
+                            if part.get("done"): break
+                        except (ValueError,UnicodeDecodeError):
+                            continue
+                    upstream.close()
                     with lock:
-                        histories[session_key][model].append({"role":"assistant","content":answer})
+                        histories[session_key][model].append({"role":"assistant","content":"".join(answer)})
                         save_state()
-                    return self.send_json(200,{"response":answer,"model":model})
+                    return
                 except Exception:
                     with lock:
-                        if histories.get(session_key,{}).get(model) and histories[session_key][model][-1].get("role")=="user":
-                            histories[session_key][model].pop()
+                        current=histories.get(session_key,{}).get(model,[])
+                        if current and current[-1].get("role")=="user": current.pop()
                         save_state()
                     raise
             except urllib.error.URLError as e: return self.send_json(503,{"error":"Ollama ist nicht erreichbar. Läuft Ollama auf dem Laptop? "+str(e)[:160]})
-            except Exception as e: return self.send_json(500,{"error":"Lokale KI-Anfrage fehlgeschlagen: "+str(e)[:180]})
+            except Exception as e:
+                try: return self.send_json(500,{"error":"Lokale KI-Anfrage fehlgeschlagen: "+str(e)[:180]})
+                except Exception: return
         return self.send_json(404,{"error":"Nicht gefunden."})
 if __name__ == "__main__":
     print("XTREE ist im lokalen Netzwerk auf Port 8765 erreichbar.")
