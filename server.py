@@ -31,6 +31,30 @@ def save_state():
     temp = STATE_FILE.with_suffix(".tmp")
     temp.write_text(json.dumps({"sessions": sessions, "histories": histories}, ensure_ascii=False), encoding="utf-8")
     os.replace(temp, STATE_FILE)
+
+def choose_model(entries, prompt):
+    """Choose an installed model by task intent and model metadata; never downloads models."""
+    if not entries: raise ValueError("Keine installierten Ollama-Modelle gefunden.")
+    text=str(prompt).lower()
+    code=bool(re.search(r"\\b(code|coding|python|javascript|html|css|programm|skript|debug|fehler im code|programmier)\\b",text))
+    complex_task=bool(re.search(r"\\b(analy[sz]|erklär|beweise|mathe|mathematik|strategie|vergleiche|plane|projekt|aufgabe|agent|recherch|ausführlich|schwierig|komplex|warum|entwickle|erstelle)\\b",text))
+    quick=not code and not complex_task and len(text)<180
+    def size(item):
+        details=item.get("details",{}) or {}
+        raw=str(details.get("parameter_size","")).upper()
+        match=re.search(r"(\\d+(?:\\.\\d+)?)\\s*([BM])",raw)
+        if match: return float(match.group(1))*(1_000_000_000 if match.group(2)=="B" else 1_000_000)
+        return int(item.get("size",0))
+    def score(item):
+        name=str(item.get("name","")).lower()
+        value=size(item)
+        if code and any(k in name for k in ("coder","code","starcoder","codestral","deepseek-coder")): value*=2.5
+        if not code and any(k in name for k in ("coder","code","starcoder","codestral")): value*=0.75
+        if any(k in name for k in ("instruct","chat")): value*=1.08
+        if quick: value=1_000_000_000_000/(max(value,1)**0.35)
+        return value
+    return max(entries,key=score)["name"]
+
 def ollama(path, payload=None, timeout=300):
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(OLLAMA + path, data=data, headers={"Content-Type":"application/json"})
@@ -142,12 +166,7 @@ class Handler(BaseHTTPRequestHandler):
                 available=ollama("/api/tags",timeout=10).get("models",[])
                 entries=[m for m in available if m.get("name")]
                 if not entries: return self.send_json(503,{"error":"Keine installierten Ollama-Modelle gefunden."})
-                def score(item):
-                    details=item.get("details",{}) or {}
-                    raw=str(details.get("parameter_size",""))
-                    match=re.search(r"(\\d+(?:\\.\\d+)?)\\s*([BM])",raw.upper())
-                    return float(match.group(1))*(1_000_000_000 if match.group(2)=="B" else 1_000_000) if match else int(item.get("size",0))
-                model=max(entries,key=score)["name"]
+                model=choose_model(entries,task)
                 session_key=self.session_key()
                 self.send_response(200)
                 self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
@@ -175,13 +194,13 @@ class Handler(BaseHTTPRequestHandler):
             except urllib.error.URLError as e: return self.send_json(503,{"error":"Ollama ist nicht erreichbar: "+str(e)[:160]})
             except Exception as e: return self.send_json(500,{"error":"Agentenfehler: "+str(e)[:180]})
         if self.path == "/api/chat":
-            message=str(data.get("message","")).strip(); model=str(data.get("model","")).strip()
+            message=str(data.get("message","")).strip()
             if not message or len(message)>12000: return self.send_json(400,{"error":"Nachricht fehlt oder ist zu lang."})
-            if not model or len(model)>120: return self.send_json(400,{"error":"Modell fehlt."})
             try:
                 available=ollama("/api/tags",timeout=10).get("models",[])
-                names=[m.get("name") for m in available]
-                if model not in names: return self.send_json(400,{"error":"Dieses Modell ist nicht installiert."})
+                entries=[m for m in available if m.get("name")]
+                if not entries: return self.send_json(503,{"error":"Keine installierten Ollama-Modelle gefunden."})
+                model=choose_model(entries,message)
                 session_key=self.session_key()
                 with lock:
                     history=histories.setdefault(session_key,{}).setdefault(model,[])
@@ -201,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Cache-Control","no-store")
                     self.send_header("X-Content-Type-Options","nosniff")
                     self.end_headers()
+                    self.wfile.write((json.dumps({"xtree_model":model},ensure_ascii=False)+"\\n").encode())
+                    self.wfile.flush()
                     answer=[]
                     for line in upstream:
                         if not line.strip(): continue
