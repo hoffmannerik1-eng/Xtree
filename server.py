@@ -110,8 +110,7 @@ class Handler(BaseHTTPRequestHandler):
                         return float(match.group(1)) * (1_000_000_000 if match.group(2)=="B" else 1_000_000)
                     return int(item.get("size",0))
                 best=max(entries,key=model_score)["name"] if entries else ""
-                preferred=cfg.get("default_model") or best
-                if preferred not in models: preferred=best
+                preferred=best
                 return self.send_json(200,{"models":models,"default_model":preferred,"best_model":best})
             except Exception as e: return self.send_json(503,{"error":"Ollama nicht erreichbar. Starte Ollama auf dem Laptop. Details: "+str(e)[:180]})
         return self.send_json(404,{"error":"Nicht gefunden."})
@@ -152,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
                     save_state()
                 req=urllib.request.Request(
                     OLLAMA+"/api/chat",
-                    data=json.dumps({"model":model,"messages":messages,"stream":True}).encode(),
+                    data=json.dumps({"model":model,"messages":messages,"stream":True,"keep_alive":"10m"}).encode(),
                     headers={"Content-Type":"application/json"}
                 )
                 try:
