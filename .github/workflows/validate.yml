@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "server.py"\n      - "agent_engine.py"
+      - "server.py"
+      - "agent_engine.py"
       - "index.html"
       - "setup-windows.bat"
       - "start-xtree.bat"
