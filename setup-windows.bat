@@ -33,7 +33,7 @@ if not exist .gitignore echo config.json>>.gitignore
 findstr /x /c:"config.json" .gitignore >nul
 if errorlevel 1 echo config.json>>.gitignore
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$p='config.json'; $c=Get-Content $p -Raw | ConvertFrom-Json; if (-not $c.relay_key) { $b=New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k=[Convert]::ToHexString($b).ToLower(); $c | Add-Member -NotePropertyName relay_key -NotePropertyValue $k -Force; $c | ConvertTo-Json | Set-Content -Encoding UTF8 $p; Set-Content -Encoding ASCII relay-key.txt $k; Write-Host 'RELAY-SCHLUESSEL in relay-key.txt gespeichert.' -ForegroundColor Yellow }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p='config.json'; $c=Get-Content $p -Raw | ConvertFrom-Json; if (-not $c.relay_key) { $b=New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $k=[BitConverter]::ToString($b).Replace('-','').ToLower(); $c | Add-Member -NotePropertyName relay_key -NotePropertyValue $k -Force; $c | ConvertTo-Json | Set-Content -Encoding UTF8 $p; Set-Content -Encoding ASCII relay-key.txt $k; Write-Host 'RELAY-SCHLUESSEL in relay-key.txt gespeichert.' -ForegroundColor Yellow }"
 findstr /x /c:"relay-key.txt" .gitignore >nul
 if errorlevel 1 echo relay-key.txt>>.gitignore
 echo.
