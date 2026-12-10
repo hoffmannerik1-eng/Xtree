@@ -61,6 +61,16 @@ def execute(action, args):
         if app == "browser": webbrowser.open("about:blank")
         else: subprocess.Popen([allowed[app]], shell=False)
         return {"opened":app}
+    if action == "google_maps_route":
+        origin = str(args.get("origin", "")).strip()
+        destination = str(args.get("destination", "")).strip()
+        mode = str(args.get("mode", "driving")).lower()
+        if not destination: raise ValueError("Bitte gib ein Ziel für die Route an.")
+        if mode not in {"driving", "walking", "bicycling", "transit"}: mode = "driving"
+        params = {"api": "1", "destination": destination, "travelmode": mode}
+        if origin: params["origin"] = origin
+        url = "https://www.google.com/maps/dir/?" + urllib.parse.urlencode(params)
+        return {"google_maps_url": url, "origin": origin or "Startpunkt in Google Maps wählen", "destination": destination, "mode": mode}
     if action == "get_time":
         return {"local_time":time.strftime("%Y-%m-%d %H:%M:%S")}
     raise ValueError("Unbekannte oder nicht erlaubte Aktion: "+str(action))
@@ -85,7 +95,7 @@ def run_task(model, task):
        "Bei einer Aktion: action ist der Aktionsname, args ein Objekt, status eine kurze sichtbare Statusmeldung, final leer. "
        "Wenn fertig: action='done', final enthält das Ergebnis. "
        "Nutze nur die erlaubten Aktionen. Schreibe Dateien nur in den Arbeitsordner 'workspace'. "
-       "Keine Befehlszeilen, keine Shell-Kommandos, keine Löschungen, keine Systemänderungen, keine Passwörter. "
+       "Keine Befehlszeilen, keine Shell-Kommandos, keine Löschungen, keine Systemänderungen, keine Passwörter. Für Routen nutze google_maps_route und gib den zurückgegebenen Google-Maps-Link im finalen Ergebnis aus. "
        "Erfinde keine Tool-Ergebnisse. Nach jedem Tool-Ergebnis entscheide den nächsten Schritt. "
        "Gib keine verborgenen Gedankengänge aus; status ist nur eine kurze Fortschrittsmeldung."
       )},
