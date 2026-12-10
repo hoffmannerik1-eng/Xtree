@@ -1,0 +1,38 @@
+name: XTREE validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server.py"
+      - "index.html"
+      - "setup-windows.bat"
+      - "start-xtree.bat"
+      - ".github/workflows/validate.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Python syntax
+        run: python -m py_compile server.py
+      - name: Check browser JavaScript syntax
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const html = fs.readFileSync("index.html", "utf8");
+            const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+            if (!scripts.length) throw new Error("No browser script found");
+            fs.writeFileSync("/tmp/xtree.js", scripts.at(-1)[1]);
+          '
+          node --check /tmp/xtree.js
