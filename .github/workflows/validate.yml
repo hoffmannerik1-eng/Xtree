@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "server.py"
+      - "server.py"\n      - "agent_engine.py"
       - "index.html"
       - "setup-windows.bat"
       - "start-xtree.bat"
@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check Python syntax
-        run: python -m py_compile server.py
+        run: python -m py_compile server.py agent_engine.py
       - name: Check browser JavaScript syntax
         run: |
           node --input-type=module -e '
