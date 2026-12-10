@@ -36,8 +36,8 @@ def choose_model(entries, prompt):
     """Choose an installed model by task intent and model metadata; never downloads models."""
     if not entries: raise ValueError("Keine installierten Ollama-Modelle gefunden.")
     text=str(prompt).lower()
-    code=bool(re.search(r"\b(code|coding|python|javascript|html|css|programm|skript|debug|fehler im code|programmier)\b",text))
-    complex_task=bool(re.search(r"\b(analy[sz]|erklär|beweise|mathe|mathematik|strategie|vergleiche|plane|projekt|aufgabe|agent|recherch|ausführlich|schwierig|komplex|warum|entwickle|erstelle)\b",text))
+    code=bool(re.search(r"(code|coding|python|javascript|typescript|html|css|programm|skript|debug|fehler im code|entwickle|software)",text))
+    complex_task=bool(re.search(r"(analy[sz]|erklär|beweis|mathe|mathematik|strategie|vergleich|plan|projekt|aufgab|agent|recherch|ausführlich|schwierig|komplex|warum|entwickl|erstelle|übersetz|schreib|zusammenfass)",text))
     quick=not code and not complex_task and len(text)<180
     def size(item):
         details=item.get("details",{}) or {}
