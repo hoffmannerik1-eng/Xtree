@@ -172,7 +172,8 @@ class Handler(BaseHTTPRequestHandler):
                 available=ollama("/api/tags",timeout=10).get("models",[])
                 entries=[m for m in available if m.get("name")]
                 if not entries: return self.send_json(503,{"error":"Keine installierten Ollama-Modelle gefunden."})
-                model=choose_model(entries,task)
+                requested=str(data.get("model","")).strip()
+                model=requested if requested in {m.get("name") for m in entries} else choose_model(entries,task)
                 session_key=self.session_key()
                 self.send_response(200)
                 self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
@@ -206,7 +207,8 @@ class Handler(BaseHTTPRequestHandler):
                 available=ollama("/api/tags",timeout=10).get("models",[])
                 entries=[m for m in available if m.get("name")]
                 if not entries: return self.send_json(503,{"error":"Keine installierten Ollama-Modelle gefunden."})
-                model=choose_model(entries,message)
+                requested=str(data.get("model","")).strip()
+                model=requested if requested in {m.get("name") for m in entries} else choose_model(entries,message)
                 session_key=self.session_key()
                 with lock:
                     history=histories.setdefault(session_key,{}).setdefault(model,[])
