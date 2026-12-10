@@ -161,7 +161,6 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
                     self.send_header("Cache-Control","no-store")
                     self.send_header("X-Content-Type-Options","nosniff")
-                    self.send_header("Transfer-Encoding","chunked")
                     self.end_headers()
                     answer=[]
                     for line in upstream:
