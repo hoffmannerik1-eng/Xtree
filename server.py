@@ -4,7 +4,7 @@ import json, os, secrets, time, threading, mimetypes, urllib.request, urllib.err
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from http.cookies import SimpleCookie
-from agent_engine import run_task
+from agent_engine import run_task, ACTIONS
 BASE = Path(__file__).resolve().parent
 CONFIG = BASE / "config.json"
 if not CONFIG.exists():
@@ -116,6 +116,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff"); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw); return
         if not self.authorized(): return self.send_json(401,{"error":"Bitte anmelden."})
         route = urllib.parse.urlparse(self.path)
+        if route.path == "/api/plugins":
+            plugins=[
+              {"name":name.replace("_"," ").title(),"description":description,"enabled":True}
+              for name,description in ACTIONS.items()
+            ]
+            return self.send_json(200,{"plugins":plugins})
         if route.path == "/api/history":
             model = urllib.parse.parse_qs(route.query).get("model", [""])[0]
             key = self.session_key()
