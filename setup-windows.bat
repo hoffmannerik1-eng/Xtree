@@ -40,17 +40,5 @@ if not exist .gitignore echo config.json>>.gitignore
 findstr /x /c:"config.json" .gitignore >nul
 if errorlevel 1 echo config.json>>.gitignore
 echo.
-echo Pruefe Cloudflared fuer den Handy-Zugriff ...
-where cloudflared >nul 2>nul
-if errorlevel 1 (
-  where winget >nul 2>nul
-  if errorlevel 1 (
-    echo winget fehlt. Installiere cloudflared manuell:
-    echo https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
-  ) else (
-    winget install --id Cloudflare.cloudflared --exact --accept-package-agreements --accept-source-agreements
-  )
-)
-echo.
 echo Setup abgeschlossen. Starte jetzt start-xtree.bat.
 pause
